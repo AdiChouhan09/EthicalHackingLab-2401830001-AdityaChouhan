@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OS Security & Hardening Toolkit — Lab 4 Capstone</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>OS Security &amp; Hardening Toolkit</h1>
+      <p class="subtitle">Lab 4 Capstone: Penetration Testing, Telemetry, Malware Triage &amp; System Hardening</p>
+    </div>
+    <div class="actions">
+      <button id="btn-scan-all" class="btn btn-primary">Run Full Assessment</button>
+      <a href="/api/report/pdf" class="btn btn-secondary" download="os_security_assessment_report.pdf">Export PDF Report</a>
+    </div>
+  </header>
+
+  <div class="notice-banner" id="ethical-notice">
+    For educational, authorized local assessment, and defensive hardening use only.
+  </div>
+
+  <section class="kpi-grid">
+    <div class="kpi-card">
+      <span class="kpi-label">Posture Score</span>
+      <span class="kpi-value" id="kpi-score">--</span>
+      <span class="kpi-sub" id="kpi-grade">Loading...</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Total Findings</span>
+      <span class="kpi-value" id="kpi-findings">--</span>
+      <span class="kpi-sub" id="kpi-crit-high">--</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Host CPU / RAM</span>
+      <span class="kpi-value" id="kpi-cpu-ram">--</span>
+      <span class="kpi-sub" id="kpi-os">--</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">DoS Hardened Availability</span>
+      <span class="kpi-value" id="kpi-dos">--</span>
+      <span class="kpi-sub" id="kpi-dos-sub">Isolated Sandbox</span>
+    </div>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="overview">Overview &amp; Hardening</button>
+    <button class="tab" data-tab="os">OS &amp; Ports</button>
+    <button class="tab" data-tab="privesc">Privilege Escalation</button>
+    <button class="tab" data-tab="dos">DoS Evaluation</button>
+    <button class="tab" data-tab="iot">IoT &amp; Mobile</button>
+    <button class="tab" data-tab="malware">Malware Triage</button>
+    <button class="tab" data-tab="logs">Monitoring Logs</button>
+  </nav>
+
+  <main class="content">
+    <!-- OVERVIEW -->
+    <section id="tab-overview" class="panel active">
+      <div class="panel-header">
+        <h2>Prioritized Hardening Roadmap</h2>
+        <span class="badge-info" id="severity-summary"></span>
+      </div>
+      <div id="hardening-list" class="card-list"></div>
+    </section>
+
+    <!-- OS MONITOR -->
+    <section id="tab-os" class="panel">
+      <div class="panel-header">
+        <h2>OS Telemetry &amp; Listening Ports</h2>
+        <button class="btn btn-sm" onclick="runSingle('/api/scan/os')">Refresh OS Telemetry</button>
+      </div>
+      <div id="os-metrics" class="metrics-grid"></div>
+      <h3>Top Processes by Memory</h3>
+      <table class="data-table" id="os-procs-table">
+        <thead><tr><th>PID</th><th>Process</th><th>CPU %</th><th>Memory %</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <h3>OS &amp; Network Findings</h3>
+      <div id="os-findings" class="card-list"></div>
+    </section>
+
+    <!-- PRIV ESC -->
+    <section id="tab-privesc" class="panel">
+      <div class="panel-header">
+        <h2>Privilege Escalation Surface Analysis</h2>
+        <button class="btn btn-sm" onclick="runSingle('/api/scan/privesc')">Re-run Privilege Audit</button>
+      </div>
+      <div id="privesc-metrics" class="metrics-grid"></div>
+      <div id="privesc-findings" class="card-list"></div>
+    </section>
+
+    <!-- DOS EVAL -->
+    <section id="tab-dos" class="panel">
+      <div class="panel-header">
+        <h2>Isolated DoS Attack &amp; Rate-Limit Evaluation</h2>
+        <button class="btn btn-sm" onclick="runDos()">Run DoS Simulation</button>
+      </div>
+      <div class="form-row">
+        <label>Burst Size <input type="number" id="dos-burst" value="300" min="50" max="2000" /></label>
+        <label>Worker Capacity <input type="number" id="dos-cap" value="25" min="5" max="200" /></label>
+        <label>Rate Limit (req/s) <input type="number" id="dos-rps" value="60" min="10" max="500" /></label>
+      </div>
+      <div id="dos-comparison" class="compare-grid"></div>
+      <div id="dos-findings" class="card-list"></div>
+    </section>
+
+    <!-- IOT & MOBILE -->
+    <section id="tab-iot" class="panel">
+      <div class="panel-header">
+        <h2>IoT Firmware &amp; Mobile App Security Testing</h2>
+        <button class="btn btn-sm" onclick="runIotMobile()">Analyze Payloads</button>
+      </div>
+      <div class="split-inputs">
+        <div>
+          <label class="input-label">IoT Device Config JSON (leave blank for built-in vulnerable sample)</label>
+          <textarea id="iot-json-input" rows="7" placeholder="Paste IoT config JSON or leave empty to test built-in sample..."></textarea>
+        </div>
+        <div>
+          <label class="input-label">AndroidManifest.xml (leave blank for built-in vulnerable sample)</label>
+          <textarea id="mobile-xml-input" rows="7" placeholder="Paste AndroidManifest.xml or leave empty to test built-in sample..."></textarea>
+        </div>
+      </div>
+      <div id="iot-findings" class="card-list"></div>
+    </section>
+
+    <!-- MALWARE TRIAGE -->
+    <section id="tab-malware" class="panel">
+      <div class="panel-header">
+        <h2>Static Malware Triage &amp; IOC Extraction</h2>
+        <button class="btn btn-sm" onclick="runMalware()">Analyze Sample</button>
+      </div>
+      <div class="form-row">
+        <label>Sample Filename <input type="text" id="mal-filename" value="custom_sample.py" /></label>
+      </div>
+      <textarea id="mal-content-input" rows="6" placeholder="Paste script/payload text or leave blank to analyze the built-in educational sample..."></textarea>
+      <div id="malware-metrics" class="metrics-grid"></div>
+      <div id="malware-findings" class="card-list"></div>
+    </section>
+
+    <!-- LOGS -->
+    <section id="tab-logs" class="panel">
+      <div class="panel-header">
+        <h2>Structured Monitoring &amp; Audit Logs</h2>
+        <button class="btn btn-sm" onclick="loadOverview()">Refresh Logs</button>
+      </div>
+      <table class="data-table" id="logs-table">
+        <thead><tr><th>Timestamp</th><th>Module</th><th>Level</th><th>Message</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
