@@ -1,0 +1,19 @@
+{
+  "device_id": "smart-gateway-04",
+  "firmware_version": "1.2.0-legacy",
+  "services": {
+    "telnet": {"enabled": true, "port": 23},
+    "ssh": {"enabled": false, "port": 22},
+    "http_admin": {"enabled": true, "port": 80, "tls": false},
+    "mqtt": {"enabled": true, "port": 1883, "tls": false, "anonymous_access": true}
+  },
+  "auth": {
+    "default_username": "admin",
+    "default_password": "password123",
+    "api_token": "iot_hardcoded_secret_token_9981"
+  },
+  "ota_updates": {
+    "signed_firmware_required": false,
+    "auto_update": false
+  }
+}
